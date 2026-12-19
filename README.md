@@ -20,6 +20,9 @@ Because we may need sorting and what not based on different status
 ## State Management
 BLOC
 ## Packages And Dependecies
+ - sqflite
+ - flutter_bloc
+ - 
 ## Test Instructions
 
 ## Extra Features to be implemented

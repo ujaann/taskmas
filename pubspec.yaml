@@ -10,6 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_bloc: ^9.1.2
+  intl: ^0.20.3
   path: ^1.9.1
   sqflite: ^2.4.8
 
