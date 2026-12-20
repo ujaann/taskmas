@@ -1,15 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:taskmas/app.dart';
+import 'package:taskmas/core/database/database.dart';
 
-void main() {
-  runApp(const MainApp());
-}
-
-class MainApp extends StatelessWidget {
-  const MainApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const App();
-  }
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final db = await openAppDatabase();
+  runApp(App(dbConnection: db));
 }

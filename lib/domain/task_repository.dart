@@ -1,20 +1,20 @@
-import 'package:taskmas/core/database/task_table.dart';
 import 'package:taskmas/data/task_table_model.dart';
 
 abstract class TaskRepository {
   // Future<Iterable<TaskTableModel>> getAllTasks();
-  
-  Future<Iterable<TaskTableModel>> getUpcomingTasks({
+
+  Future<Iterable<TaskTableModel>> getUpcomingTasks(
+    DateTime? now, {
     int limit = 50,
-    int offset = 0,
-    TaskSortField sort= TaskSortField.dueDate
+    int? lastId,
+    
   });
 
   Future<Iterable<TaskTableModel>> getOverDueTasks(
     DateTime? now, {
     int limit = 50,
-    int offset = 0,
-    TaskSortField sort= TaskSortField.dueDate
+    int? lastId,
+    
   });
 
   Future<TaskTableModel?> getTask(int taskId);
@@ -24,4 +24,3 @@ abstract class TaskRepository {
   Future<int> setDone(int taskId, {required bool done});
 }
 
-enum TaskSortField { dueDate, priority }

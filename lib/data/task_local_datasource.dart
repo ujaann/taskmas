@@ -26,30 +26,72 @@ class TaskLocalDatasource implements TaskRepository {
   }
 
   @override
+  Future<TaskTableModel?> getTask(int taskId) async {
+    final rows = await _db.query(
+      TaskTable.table,
+      where: '${TaskTable.id}= ?',
+      whereArgs: [taskId],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : TaskTableModel.fromMap(rows.first);
+  }
+
+  @override
   Future<Iterable<TaskTableModel>> getOverDueTasks(
     DateTime? now, {
     int limit = 50,
-    int offset = 0,
-    TaskSortField sort = TaskSortField.dueDate,
+    int? lastId,
   }) {
-    // TODO: implement getOverDueTasks
-    throw UnimplementedError();
+    now ??= DateTime.timestamp();
+    now = DateTime.utc(now.year, now.month, now.day);
+    final dueDate = now.millisecondsSinceEpoch;
+
+    if (lastId == null) {
+      return _queryTasks(
+        _db,
+        limit: limit,
+        orderBy: '${TaskTable.dueDate} DESC, ${TaskTable.id} ASC',
+      );
+    }
+
+    return _queryTasks(
+      _db,
+      limit: limit,
+      where:
+          '${TaskTable.dueDate} < ? '
+          'OR (${TaskTable.dueDate}=? AND ${TaskTable.id}>?)',
+      whereArgs: [dueDate, dueDate, lastId],
+      orderBy: "${TaskTable.dueDate} DESC, ${TaskTable.id} ASC",
+    );
   }
 
   @override
-  Future<TaskTableModel?> getTask(int taskId) {
-    // TODO: implement getTask
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<Iterable<TaskTableModel>> getUpcomingTasks({
+  Future<Iterable<TaskTableModel>> getUpcomingTasks(
+    DateTime? now, {
     int limit = 50,
-    int offset = 0,
-    TaskSortField sort = TaskSortField.dueDate,
+    int? lastId,
   }) {
-    // TODO: implement getUpcomingTasks
-    throw UnimplementedError();
+    now ??= DateTime.timestamp();
+    now = DateTime.utc(now.year, now.month, now.day);
+    final dueDate = now.millisecondsSinceEpoch;
+
+    if (lastId == null) {
+      return _queryTasks(
+        _db,
+        orderBy: '${TaskTable.dueDate} ASC, ${TaskTable.id} ASC',
+        limit: limit,
+      );
+    }
+
+    return _queryTasks(
+      _db,
+      limit: limit,
+      where:
+          '${TaskTable.dueDate} > ? '
+          'OR (${TaskTable.dueDate}=? AND ${TaskTable.id}>?)',
+      whereArgs: [dueDate, dueDate, lastId],
+      orderBy: "${TaskTable.dueDate} ASC, ${TaskTable.id} ASC",
+    );
   }
 
   @override
@@ -75,4 +117,24 @@ class TaskLocalDatasource implements TaskRepository {
       whereArgs: [task.id],
     );
   }
+}
+// ---------- helpers ----------
+
+Future<List<TaskTableModel>> _queryTasks(
+  Database db, {
+  String? where,
+  List<Object?>? whereArgs,
+  String? orderBy,
+  int? limit,
+  int? offset,
+}) async {
+  final rows = await db.query(
+    TaskTable.table,
+    where: where,
+    whereArgs: whereArgs,
+    orderBy: orderBy,
+    limit: limit,
+    offset: offset,
+  );
+  return rows.map(TaskTableModel.fromMap).toList();
 }

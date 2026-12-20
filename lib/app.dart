@@ -6,16 +6,15 @@ import 'package:taskmas/domain/task_repository.dart';
 import 'package:taskmas/presentation/view/task_list_screen.dart';
 
 class App extends StatelessWidget {
-  const App({super.key,required this.dbConnection});
+  const App({super.key, required this.dbConnection});
   final Database dbConnection;
 
   @override
   Widget build(BuildContext context) {
     return RepositoryProvider<TaskRepository>(
       create: (context) => TaskLocalDatasource(dbConnection),
-      child: MaterialApp(
-        home: const TaskListScreen(),
-        
+      child: const MaterialApp(
+        home:  TaskListScreen(),
       ),
     );
   }
