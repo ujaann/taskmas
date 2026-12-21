@@ -1,41 +1,27 @@
 # taskmas
 
-A Flutter assignment for Task Management Application for the post of Junior Mobile Developer.
+A Flutter task management app. Tasks are saved locally with SQLite.
 
-## Project Overview
-## Setup and Installation
-## Architecture 
-Separation of concerns
- - Presentation Layer
- - Domain Layer
- - Data Layer
- - Respostory Pattern
- - Dependency Injection (No extra package will use Widget tree)
+## Features
 
-Local Data options
- - Hive  (2nd, CE version)
- - Isar
- - SQLite (1st)
-Because we may need sorting and what not based on different status
-## State Management
-BLOC
-## Packages And Dependecies
- - sqflite
- - flutter_bloc
- - 
-## Test Instructions
+- Add, edit and delete tasks
+- Mark tasks complete
+- See upcoming and overdue tasks
+- Tasks have a due date and priority
+- Dark mode
 
-## Extra Features to be implemented
- - Task Sorting
- - Pull to refresh
- - Overdue status
- - Infinite scroll/pagination
- - integration tests :(
- - Task statistic?
- - Dark Mode
+## Project structure
 
-## Mimum UI/UX
- - task list
- - add task
- - edit task (delete will be presented as a button)
- - task detail
+- `presentation` has the screens, widgets, Bloc and Cubit
+- `domain` has the task and repository
+- `data` has the SQLite datasource and task model
+
+## Setup
+
+Run `flutter pub get`, then `flutter run`.
+
+## Tests
+
+Run tests with `flutter test`.
+
+Tests cover the task Bloc and Cubit, local storage, and task list screen.
