@@ -7,7 +7,15 @@ sealed class TaskListEvent extends Equatable {
   List<Object> get props => [];
 }
 
-final class FetchTasks extends TaskListEvent {}
+final class InitTasks extends TaskListEvent {}
+
+final class FetchTasks extends TaskListEvent {
+  final bool upcomingOrOverdue;
+
+  const FetchTasks(this.upcomingOrOverdue);
+  @override
+  List<Object> get props => [upcomingOrOverdue];
+}
 
 final class ToggleTask extends TaskListEvent {
   final int id;
@@ -22,5 +30,3 @@ final class DeleteTask extends TaskListEvent {
   @override
   List<Object> get props => [id];
 }
-
-

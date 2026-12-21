@@ -1,10 +1,11 @@
 part of 'task_list_bloc.dart';
 
 sealed class TaskListState extends Equatable {
-  const TaskListState();
+  const TaskListState({this.upcomingOrOverdue = true});
+  final bool upcomingOrOverdue;
 
   @override
-  List<Object> get props => [];
+  List<Object> get props => [upcomingOrOverdue];
 }
 
 final class TaskListInitial extends TaskListState {}
@@ -22,6 +23,7 @@ final class TaskListData extends TaskListState {
     this.isLoadingMore = false,
     this.hasMore = true,
     this.paginationError,
+    super.upcomingOrOverdue,
   });
 
   @override

@@ -13,8 +13,26 @@ class App extends StatelessWidget {
   Widget build(BuildContext context) {
     return RepositoryProvider<TaskRepository>(
       create: (context) => TaskLocalDatasource(dbConnection),
-      child: const MaterialApp(
-        home:  TaskListScreen(),
+      child: MaterialApp(
+        home: const TaskListScreen(),
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: Colors.teal.shade50,
+            brightness: Brightness.light,
+          ),
+          inputDecorationTheme: InputDecorationThemeData(
+            border: OutlineInputBorder(),
+          ),
+        ),
+        darkTheme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: Colors.teal.shade700,
+            brightness: Brightness.dark,
+          ),
+          inputDecorationTheme: InputDecorationThemeData(
+            border: OutlineInputBorder(),
+          ),
+        ),
       ),
     );
   }

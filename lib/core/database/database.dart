@@ -15,10 +15,10 @@ Future<Database> openAppDatabase() async {
       // );
       await db.execute(
         'CREATE TABLE ${TaskTable.table} (${TaskTable.id}  INTEGER PRIMARY KEY NOT NULL, ${TaskTable.title} TEXT NOT NULL, '
-        '{$TaskTable.description} TEXT DEFAULT NULL, '
-        '{$TaskTable.due_date} INTEGER NOT NULL, '
-        '{$TaskTable.priority} INTEGER NOT NULL CHECK(priority IN (0,1,2))'
-        '{$TaskTable.done} BOOLEAN NOT NULL DEFAULT TRUE);',
+        '${TaskTable.description} TEXT DEFAULT NULL, '
+        '${TaskTable.dueDate} INTEGER NOT NULL, '
+        '${TaskTable.priority} INTEGER NOT NULL CHECK(priority IN (0,1,2)), '
+        '${TaskTable.done} BOOLEAN NOT NULL DEFAULT TRUE);',
       );
       //
     },
