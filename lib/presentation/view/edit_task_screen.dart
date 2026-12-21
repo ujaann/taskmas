@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:taskmas/core/helpers/helper.dart';
 import 'package:taskmas/core/theme/app_constants.dart';
 import 'package:taskmas/domain/entity/priority.dart';
 import 'package:taskmas/domain/task_repository.dart';
@@ -63,11 +64,11 @@ class _EditTaskViewState extends State<_EditTaskView> {
             ScaffoldMessenger.of(
               context,
             ).showSnackBar(SnackBar(content: Text(state.message)));
-            Navigator.pop(context,true);
+            Navigator.pop(context, true);
           }
         },
         builder: (context, state) {
-        if (state case TaskFormLoading()) {
+          if (state case TaskFormLoading()) {
             return const SizedBox(
               height: 200,
               child: Center(child: CircularProgressIndicator()),
@@ -80,7 +81,7 @@ class _EditTaskViewState extends State<_EditTaskView> {
             );
           }
           return Column(
-            spacing: AppConstants.defaultSpacing / 2,
+            spacing: AppConstants.defaultSpacing,
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -121,7 +122,7 @@ class _EditTaskViewState extends State<_EditTaskView> {
                     lastDate: DateTime(now.year + 5, now.month, now.day),
                   );
                   if (selection != null) {
-                    selectedDate = selection;
+                    setState(() => selectedDate = selection);
                   }
                 },
                 child: Text(
@@ -135,14 +136,23 @@ class _EditTaskViewState extends State<_EditTaskView> {
                 children: [
                   TextButton(
                     onPressed: () async {
-                      await context.read<TaskFormCubit>().deleteTask(widget.id);
+                      var read = context.read<TaskFormCubit>();
+                      final delete = await showConfirmationDialog(
+                        context,
+                        title: const Text("Do you want to delete this task?"),
+                      );
+                      if (delete == true) {
+                        await read.deleteTask(widget.id);
+                      }
                     },
-                    style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.redAccent,
+                    ),
                     child: const Text("Delete"),
                   ),
                   const Spacer(),
                   OutlinedButton(
-                    onPressed: () => Navigator.pop(context,false),
+                    onPressed: () => Navigator.pop(context, false),
                     child: const Text("Cancel"),
                   ),
                   FilledButton(

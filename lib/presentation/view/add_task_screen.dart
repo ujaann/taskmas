@@ -74,7 +74,7 @@ class _AddTaskViewState extends State<_AddTaskView> {
             );
           }
           return Column(
-            spacing: AppConstants.defaultSpacing / 2,
+            spacing: AppConstants.defaultSpacing ,
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

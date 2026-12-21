@@ -58,7 +58,7 @@ class TaskItemTile extends StatelessWidget {
                 TaskPriority.low => Colors.greenAccent,
               },
             ),
-            padding: EdgeInsets.symmetric(vertical: 2, horizontal: 4),
+            padding: EdgeInsets.symmetric(vertical: 2, horizontal: 8),
             child: Text(priority.stringName),
           ),
           IconButton(

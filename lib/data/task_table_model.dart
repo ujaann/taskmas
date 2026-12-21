@@ -32,6 +32,7 @@ class TaskTableModel extends Equatable {
   factory TaskTableModel.fromMap(Map<String, dynamic> map) => TaskTableModel(
     id: map[TaskTable.id],
     title: map[TaskTable.title],
+    description: map[TaskTable.description],
     dueDate: map[TaskTable.dueDate],
     priority: map[TaskTable.priority],
     done: map[TaskTable.done],

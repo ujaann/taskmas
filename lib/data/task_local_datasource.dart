@@ -39,18 +39,23 @@ class TaskLocalDatasource implements TaskRepository {
   @override
   Future<Iterable<TaskTableModel>> getOverDueTasks(
     DateTime? now, {
-    int limit = 50,
+    int limit = 12,
     int? lastId,
-  }) {
-    now ??= DateTime.timestamp();
-    now = DateTime.utc(now.year, now.month, now.day);
-    final dueDate = now.millisecondsSinceEpoch;
+  }) async {
+    final DateTime cursor;
+    if (now == null) {
+      final t = DateTime.timestamp();
+      cursor = DateTime.utc(t.year, t.month, t.day);
+    } else {
+      cursor = now;
+    }
+    final dueDate = cursor.millisecondsSinceEpoch;
 
     if (lastId == null) {
       return _queryTasks(
         _db,
-        limit: limit,
-        where: '${TaskTable.dueDate} < ? ',
+        limit: limit + 1, // +1 to detect hasMore
+        where: '${TaskTable.dueDate} < ?',
         whereArgs: [dueDate],
         orderBy: '${TaskTable.dueDate} DESC, ${TaskTable.id} ASC',
       );
@@ -58,43 +63,48 @@ class TaskLocalDatasource implements TaskRepository {
 
     return _queryTasks(
       _db,
-      limit: limit,
+      limit: limit + 1,
       where:
-          '${TaskTable.dueDate} < ? '
-          'OR (${TaskTable.dueDate}=? AND ${TaskTable.id}>?)',
+          '(${TaskTable.dueDate} < ? '
+          'OR (${TaskTable.dueDate} = ? AND ${TaskTable.id} > ?))',
       whereArgs: [dueDate, dueDate, lastId],
-      orderBy: "${TaskTable.dueDate} DESC, ${TaskTable.id} ASC",
+      orderBy: '${TaskTable.dueDate} DESC, ${TaskTable.id} ASC',
     );
   }
 
   @override
   Future<Iterable<TaskTableModel>> getUpcomingTasks(
     DateTime? now, {
-    int limit = 50,
+    int limit = 12,
     int? lastId,
-  }) {
-    now ??= DateTime.timestamp();
-    now = DateTime.utc(now.year, now.month, now.day);
-    final dueDate = now.millisecondsSinceEpoch;
+  }) async {
+    final DateTime cursor;
+    if (now == null) {
+      final t = DateTime.timestamp();
+      cursor = DateTime.utc(t.year, t.month, t.day);
+    } else {
+      cursor = now;
+    }
+    final dueDate = cursor.millisecondsSinceEpoch;
 
     if (lastId == null) {
       return _queryTasks(
         _db,
-        where: '${TaskTable.dueDate} >= ? ',
+        limit: limit + 1,
+        where: '${TaskTable.dueDate} >= ?',
         whereArgs: [dueDate],
         orderBy: '${TaskTable.dueDate} ASC, ${TaskTable.id} ASC',
-        limit: limit,
       );
     }
 
     return _queryTasks(
       _db,
-      limit: limit,
+      limit: limit + 1,
       where:
-          '${TaskTable.dueDate} > ? '
-          'OR (${TaskTable.dueDate}=? AND ${TaskTable.id}>?)',
+          '(${TaskTable.dueDate} > ? '
+          'OR (${TaskTable.dueDate} = ? AND ${TaskTable.id} > ?))',
       whereArgs: [dueDate, dueDate, lastId],
-      orderBy: "${TaskTable.dueDate} ASC, ${TaskTable.id} ASC",
+      orderBy: '${TaskTable.dueDate} ASC, ${TaskTable.id} ASC',
     );
   }
 

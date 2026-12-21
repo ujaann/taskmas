@@ -6,6 +6,7 @@ abstract final class TaskMapper {
   static TaskTableModel entityToModel(Task taskEntity) => TaskTableModel(
     id: taskEntity.id,
     title: taskEntity.title,
+    description: taskEntity.description,
     dueDate: taskEntity.dueDate.millisecondsSinceEpoch,
     priority: taskEntity.priority.index,
     done: taskEntity.status ? 1 : 0,
@@ -13,6 +14,7 @@ abstract final class TaskMapper {
   static Task modelToEntity(TaskTableModel taskModel) => Task(
     id: taskModel.id,
     title: taskModel.title,
+    description: taskModel.description,
     dueDate: DateTime.fromMillisecondsSinceEpoch(taskModel.dueDate),
     priority: TaskPriority.values[taskModel.priority],
     status: taskModel.done == 1,

@@ -23,8 +23,51 @@ class TaskListScreen extends StatelessWidget {
   }
 }
 
-class _TaskListView extends StatelessWidget {
+class _TaskListView extends StatefulWidget {
   const _TaskListView();
+
+  @override
+  State<_TaskListView> createState() => _TaskListViewState();
+}
+
+class _TaskListViewState extends State<_TaskListView> {
+  final _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+
+    final position = _scrollController.position;
+
+    final isNearBottom = position.pixels >= position.maxScrollExtent - 300;
+    if (!isNearBottom) return;
+
+    final bloc = context.read<TaskListBloc>();
+    final state = bloc.state;
+
+    if (state is! TaskListData) return;
+
+    if (state.isLoadingMore) return;
+
+    if (!state.hasMore) return;
+
+    if (state.paginationError != null) return; // don't auto-retry errors
+
+    bloc.add(FetchTasks(state.upcomingOrOverdue));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,11 +83,12 @@ class _TaskListView extends StatelessWidget {
             context.read<TaskListBloc>().add(InitTasks());
           }
         },
-        child: Icon(Icons.add),
+        child: const Icon(Icons.add),
       ),
       body: Padding(
         padding: AppConstants.extraPadding,
         child: CustomScrollView(
+          controller: _scrollController,
           slivers: [
             SliverToBoxAdapter(
               child: BlocSelector<TaskListBloc, TaskListState, bool>(
@@ -123,9 +167,18 @@ class _TaskListView extends StatelessWidget {
                             title: task.title,
                             dueDate: task.dueDate,
                             priority: task.priority,
-                            onDeleteTap: (id) => context
-                                .read<TaskListBloc>()
-                                .add(DeleteTask(id)),
+                            onDeleteTap: (id) async {
+                              var read = context.read<TaskListBloc>();
+                              final delete = await showConfirmationDialog(
+                                context,
+                                title: const Text(
+                                  "Do you want to delete this task?",
+                                ),
+                              );
+                              if (delete == true) {
+                                read.add(DeleteTask(id));
+                              }
+                            },
                             onToggle: (id, value) => context
                                 .read<TaskListBloc>()
                                 .add(ToggleTask(id, value)),
@@ -159,9 +212,9 @@ class _TaskListView extends StatelessWidget {
                               children: [
                                 Text(state.paginationError!),
                                 TextButton(
-                                  onPressed: () {
-                                    // Dispatch load more event
-                                  },
+                                  onPressed: () => context
+                                      .read<TaskListBloc>()
+                                      .add(FetchTasks(state.upcomingOrOverdue)),
                                   child: const Text("Retry"),
                                 ),
                               ],
@@ -172,9 +225,14 @@ class _TaskListView extends StatelessWidget {
                         const SliverToBoxAdapter(
                           child: Padding(
                             padding: EdgeInsets.all(16),
-                            child: Center(child: Text("All tasks loaded")),
+                            child: Center(
+                              child: Column(
+                                children: [Text("All tasks loaded")],
+                              ),
+                            ),
                           ),
                         ),
+                      const SliverToBoxAdapter(child: SizedBox(height: 90)),
                     ],
                   ),
                 };

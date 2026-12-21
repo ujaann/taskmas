@@ -14,18 +14,21 @@ class TaskFormCubit extends Cubit<TaskFormState> {
   final TaskRepository _taskRepo;
 
   Future<void> deleteTask(int id) async {
-    var currentState = state;
+    final currentState = state;
     emit(TaskFormLoading());
-    
 
     if (currentState case TaskFormEdit()) {
-      var task = currentState.task;
+      final task = currentState.task;
       if (task.id == id) {
-        final deletedRows = await _taskRepo.deleteTask(id);
-        if (deletedRows == 1) {
-          Future.delayed(Duration(seconds: 2),()=>emit(TaskFormSuccess("${task.title} deleted")));
-        } else {
-          emit(TaskFormError("Could not find ${task.id}"));
+        try {
+          final deletedRows = await _taskRepo.deleteTask(id);
+          if (deletedRows == 1) {
+            emit(TaskFormSuccess("${task.title} deleted"));
+          } else {
+            emit(TaskFormError("Could not find ${task.id}"));
+          }
+        } catch (e) {
+          emit(TaskFormError("Failed to delete task: $e"));
         }
       }
     } else {
@@ -40,12 +43,11 @@ class TaskFormCubit extends Cubit<TaskFormState> {
     required DateTime dueDate,
     required TaskPriority priority,
   }) async {
-    var currentState = state;
+    final currentState = state;
     emit(TaskFormLoading());
-    
 
     if (currentState case TaskFormEdit()) {
-      var taskTableModel = TaskTableModel(
+      final taskTableModel = TaskTableModel(
         id: id,
         title: title,
         description: description,
@@ -53,11 +55,15 @@ class TaskFormCubit extends Cubit<TaskFormState> {
         priority: priority.index,
         done: 0,
       );
-      final deletedRows = await _taskRepo.updateTask(taskTableModel);
-      if (deletedRows == 1) {
-        Future.delayed(Duration(seconds: 2),()=>emit(TaskFormSuccess("$title updated")));
-      } else {
-        emit(TaskFormError("Could not find $id"));
+      try {
+        final updatedRows = await _taskRepo.updateTask(taskTableModel);
+        if (updatedRows == 1) {
+          emit(TaskFormSuccess("$title updated"));
+        } else {
+          emit(TaskFormError("Could not find $id"));
+        }
+      } catch (e) {
+        emit(TaskFormError("Failed to update task: $e"));
       }
     } else {
       emit(TaskFormError("Invalid action"));
@@ -70,9 +76,9 @@ class TaskFormCubit extends Cubit<TaskFormState> {
     required DateTime dueDate,
     required TaskPriority priority,
   }) async {
-    var currentState = state;
+    final currentState = state;
     emit(TaskFormLoading());
-    
+
     final task = Task(
       id: -1,
       title: title,
@@ -82,11 +88,17 @@ class TaskFormCubit extends Cubit<TaskFormState> {
       description: description.isEmpty ? null : description,
     );
     if (currentState case TaskFormAdd()) {
-      final taskId = await _taskRepo.createTask(TaskMapper.entityToModel(task));
-      if (taskId <= 0) {
-        emit(TaskFormError("Could not find create task"));
-      } else {
-        Future.delayed(Duration(seconds: 2),()=>emit(TaskFormSuccess("${task.title} created")));
+      try {
+        final taskId = await _taskRepo.createTask(
+          TaskMapper.entityToModel(task),
+        );
+        if (taskId <= 0) {
+          emit(TaskFormError("Could not find create task"));
+        } else {
+          emit(TaskFormSuccess("${task.title} created"));
+        }
+      } catch (e) {
+        emit(TaskFormError("Failed to create task: $e"));
       }
     } else {
       emit(TaskFormError("Invalid action"));
@@ -96,11 +108,15 @@ class TaskFormCubit extends Cubit<TaskFormState> {
   Future<void> getTask(int id) async {
     emit(TaskFormLoading());
 
-    final task = await _taskRepo.getTask(id);
-    if (task == null) {
-      emit(TaskFormError("Task not Found"));
-      return;
+    try {
+      final task = await _taskRepo.getTask(id);
+      if (task == null) {
+        emit(TaskFormError("Task not Found"));
+        return;
+      }
+      emit(TaskFormEdit(TaskMapper.modelToEntity(task)));
+    } catch (e) {
+      emit(TaskFormError("Failed to load task: $e"));
     }
-    emit(TaskFormEdit(TaskMapper.modelToEntity(task)));
   }
 }

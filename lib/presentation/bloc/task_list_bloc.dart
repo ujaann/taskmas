@@ -16,13 +16,22 @@ class TaskListBloc extends Bloc<TaskListEvent, TaskListState> {
   }
   final TaskRepository _taskRepo;
 
+  static const _pageSize = 12;
+
   Future<void> _onInitTasks(
     InitTasks event,
     Emitter<TaskListState> emit,
   ) async {
     emit(TaskListLoading());
-    final data = await _taskRepo.getUpcomingTasks(null);
-    emit(TaskListData(tasks: data.map(TaskMapper.modelToEntity).toList()));
+    try {
+      final data = await _taskRepo.getUpcomingTasks(null, limit: _pageSize);
+      final fetched = data.map(TaskMapper.modelToEntity).toList();
+      final hasMore = fetched.length > _pageSize;
+      final page = hasMore ? fetched.sublist(0, _pageSize) : fetched;
+      emit(TaskListData(tasks: page, hasMore: hasMore));
+    } catch (e) {
+      emit(TaskListError("Failed to load tasks: $e"));
+    }
   }
 
   Future<void> _onFetchTasks(
@@ -31,35 +40,62 @@ class TaskListBloc extends Bloc<TaskListEvent, TaskListState> {
   ) async {
     final currentState = state;
 
+    if (currentState is! TaskListData) {
+      emit(TaskListError("Could not fetch data"));
+      return;
+    }
+
+    final sameList = currentState.upcomingOrOverdue == event.upcomingOrOverdue;
+    final lastTask = sameList ? currentState.tasks.lastOrNull : null;
+    final isContinuation = sameList && lastTask != null;
+
+    // Already exhausted: do nothing. No error, no re-emit.
+    if (lastTask != null && !currentState.hasMore) {
+      return;
+    }
+
+    // Keep the list visible while loading the next page.
+    if (isContinuation) {
+      emit(currentState.copyWith(isLoadingMore: true, paginationError: null));
+    } else {
+      emit(TaskListLoading());
+    }
+
     final fetchTask = event.upcomingOrOverdue
         ? _taskRepo.getUpcomingTasks
         : _taskRepo.getOverDueTasks;
 
-    emit(TaskListLoading());
-    if (currentState case TaskListData()) {
-      final lastStateUpcoming = currentState.upcomingOrOverdue;
-      final lastTask = (lastStateUpcoming == event.upcomingOrOverdue)
-          ? currentState.tasks.lastOrNull
-          : null;
-      if (lastTask != null && !currentState.hasMore) {
-        emit(
-          TaskListData(
-            upcomingOrOverdue: event.upcomingOrOverdue,
-            tasks: currentState.tasks,
-            paginationError: "All data fetched",
-          ),
-        );
-        return;
-      }
-      final data = await fetchTask(lastTask?.dueDate, lastId: lastTask?.id);
+    try {
+      final data = await fetchTask(
+        lastTask?.dueDate,
+        lastId: lastTask?.id,
+        limit: _pageSize,
+      );
+      final fetched = data.map(TaskMapper.modelToEntity).toList();
+      final hasMore = fetched.length > _pageSize;
+      final page = hasMore ? fetched.sublist(0, _pageSize) : fetched;
+      final previous = sameList ? currentState.tasks : <Task>[];
+
       emit(
         TaskListData(
           upcomingOrOverdue: event.upcomingOrOverdue,
-          tasks: data.map(TaskMapper.modelToEntity).toList(),
+          tasks: [...previous, ...page],
+          hasMore: hasMore,
+          isLoadingMore: false,
         ),
       );
-    } else {
-      emit(TaskListError("Could not fetch data"));
+    } catch (e) {
+      if (isContinuation) {
+        // Preserve the list and surface the error in the footer.
+        emit(
+          currentState.copyWith(
+            isLoadingMore: false,
+            paginationError: "Failed to fetch tasks: $e",
+          ),
+        );
+      } else {
+        emit(TaskListError("Failed to fetch tasks: $e"));
+      }
     }
   }
 
@@ -79,7 +115,7 @@ class TaskListBloc extends Bloc<TaskListEvent, TaskListState> {
           emit(currentState.copyWith(tasks: tasks));
         }
       }
-    } catch (e, st) {
+    } catch (e) {
       emit(TaskListError(e.toString()));
     }
   }
@@ -88,19 +124,19 @@ class TaskListBloc extends Bloc<TaskListEvent, TaskListState> {
     DeleteTask event,
     Emitter<TaskListState> emit,
   ) async {
-     final currentState = state;
+    final currentState = state;
     emit(TaskListLoading());
     try {
       final rowsChanged = await _taskRepo.deleteTask(event.id);
       if (currentState case TaskListData()) {
         final tasks = currentState.tasks;
-        if (rowsChanged == 1 ) {
+        if (rowsChanged == 1) {
           tasks.removeWhere((task) => task.id == event.id);
-          
+
           emit(currentState.copyWith(tasks: tasks));
         }
       }
-    } catch (e, st) {
+    } catch (e) {
       emit(TaskListError(e.toString()));
     }
   }
