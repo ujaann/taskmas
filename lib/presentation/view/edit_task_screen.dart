@@ -12,7 +12,7 @@ class EditTaskScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (ctx) => TaskFormCubit(ctx.read<TaskRepository>()),
+      create: (ctx) => TaskFormCubit(ctx.read<TaskRepository>())..getTask(id),
       child: _EditTaskView(id: id),
     );
   }
@@ -45,66 +45,123 @@ class _EditTaskViewState extends State<_EditTaskView> {
       // Uses keyboard height when open, or gesture bar height when closed
       padding: EdgeInsets.only(
         bottom: bottomInset > 0 ? bottomInset : bottomSafeArea,
+        left: 12,
+        right: 12,
       ),
 
-      child: Column(
-        spacing: AppConstants.defaultSpacing / 2,
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text("Edit Task", style: AppConstants.titleStyle),
-          TextField(decoration: const InputDecoration(labelText: "Title")),
-          TextField(
-            decoration: const InputDecoration(
-              labelText: "Description (optional)",
-            ),
-          ),
-          Wrap(
-            spacing: AppConstants.defaultSpacing,
-            children: TaskPriority.values
-                .map(
-                  (pri) => ChoiceChip(
-                    label: Text(
-                      "${pri.name.substring(0, 1).toUpperCase()}${pri.name.substring(1)}",
-                    ),
-                    selected: pri == priority,
-                    onSelected: (value) {
-                      setState(() => priority = pri);
-                    },
-                  ),
-                )
-                .toList(),
-          ),
-          OutlinedButton(
-            onPressed: () async {
-              var now = DateTime.now();
-              final selection = await showDatePicker(
-                context: context,
-                initialDate: selectedDate,
-                firstDate: now,
-                lastDate: DateTime(now.year + 5, now.month, now.day),
-              );
-              if (selection != null) {
-                selectedDate = selection;
-              }
-            },
-            child: Text(AppConstants.defaultDateFormat.format(selectedDate)),
-          ),
-          const Divider(),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            spacing: AppConstants.defaultSpacing,
+      child: BlocConsumer<TaskFormCubit, TaskFormState>(
+        listener: (context, state) {
+          if (state case TaskFormEdit()) {
+            final task = state.task;
+            titleController.text = task.title;
+            descriptionController.text = task.description ?? "";
+            setState(() {
+              priority = task.priority;
+              selectedDate = task.dueDate;
+            });
+          } else if (state case TaskFormSuccess()) {
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(state.message)));
+            Navigator.pop(context,true);
+          }
+        },
+        builder: (context, state) {
+        if (state case TaskFormLoading()) {
+            return const SizedBox(
+              height: 200,
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+          if (state case TaskFormError()) {
+            return SizedBox(
+              height: 200,
+              child: Center(child: Text(state.message)),
+            );
+          }
+          return Column(
+            spacing: AppConstants.defaultSpacing / 2,
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TextButton(onPressed: () {}, child: const Text("Delete")),
-              const Spacer(),
-              OutlinedButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text("Cancel"),
+              const Text("Edit Task", style: AppConstants.titleStyle),
+              TextField(
+                controller: titleController,
+                decoration: const InputDecoration(labelText: "Title"),
               ),
-              FilledButton(onPressed: () {}, child: const Text("Save")),
+              TextField(
+                controller: descriptionController,
+                decoration: const InputDecoration(
+                  labelText: "Description (optional)",
+                ),
+              ),
+              Wrap(
+                spacing: AppConstants.defaultSpacing,
+                children: TaskPriority.values
+                    .map(
+                      (pri) => ChoiceChip(
+                        label: Text(
+                          "${pri.name.substring(0, 1).toUpperCase()}${pri.name.substring(1)}",
+                        ),
+                        selected: pri == priority,
+                        onSelected: (value) {
+                          setState(() => priority = pri);
+                        },
+                      ),
+                    )
+                    .toList(),
+              ),
+              OutlinedButton(
+                onPressed: () async {
+                  var now = DateTime.now();
+                  final selection = await showDatePicker(
+                    context: context,
+                    initialDate: selectedDate,
+                    firstDate: now,
+                    lastDate: DateTime(now.year + 5, now.month, now.day),
+                  );
+                  if (selection != null) {
+                    selectedDate = selection;
+                  }
+                },
+                child: Text(
+                  AppConstants.defaultDateFormat.format(selectedDate),
+                ),
+              ),
+              const Divider(),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                spacing: AppConstants.defaultSpacing,
+                children: [
+                  TextButton(
+                    onPressed: () async {
+                      await context.read<TaskFormCubit>().deleteTask(widget.id);
+                    },
+                    style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
+                    child: const Text("Delete"),
+                  ),
+                  const Spacer(),
+                  OutlinedButton(
+                    onPressed: () => Navigator.pop(context,false),
+                    child: const Text("Cancel"),
+                  ),
+                  FilledButton(
+                    onPressed: () async {
+                      await context.read<TaskFormCubit>().updateTask(
+                        widget.id,
+                        title: titleController.text,
+                        description: descriptionController.text,
+                        dueDate: selectedDate,
+                        priority: priority,
+                      );
+                    },
+                    child: const Text("Save"),
+                  ),
+                ],
+              ),
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }

@@ -11,23 +11,8 @@ class TaskListBloc extends Bloc<TaskListEvent, TaskListState> {
   TaskListBloc(this._taskRepo) : super(TaskListInitial()) {
     on<InitTasks>(_onInitTasks);
     on<FetchTasks>(_onFetchTasks);
-    on<ToggleTask>((event, emit) async {
-      // emit(TaskListLoading());
-      // final task = await _taskRepo.getTask(event.id);
-      // if (task == null) {
-      //   emit(TaskListError("Task for give id does not exist"));
-      //   return;
-      // }
-      // final rowsChanged=await _taskRepo.setDone(event.id, done: !(task.done == 1) );
-      // if(rowsChanged==1){
-      //   emit(TaskListData(tasks: tasks));
-      // }else{
-      //   emit(TaskListError("Task for give id does not exist"));
-      // }
-    });
-    on<DeleteTask>((event, emit) {
-      // TODO: implement event handler
-    });
+    on<ToggleTask>(_onToggleTask);
+    on<DeleteTask>(_onDeleteTask);
   }
   final TaskRepository _taskRepo;
 
@@ -75,6 +60,48 @@ class TaskListBloc extends Bloc<TaskListEvent, TaskListState> {
       );
     } else {
       emit(TaskListError("Could not fetch data"));
+    }
+  }
+
+  Future<void> _onToggleTask(
+    ToggleTask event,
+    Emitter<TaskListState> emit,
+  ) async {
+    final currentState = state;
+    emit(TaskListLoading());
+    try {
+      final rowsChanged = await _taskRepo.setDone(event.id, done: event.value);
+      if (currentState case TaskListData()) {
+        final tasks = currentState.tasks;
+        final index = tasks.indexWhere((task) => task.id == event.id);
+        if (rowsChanged == 1 && index > -1) {
+          tasks[index] = tasks[index].copyWith(status: event.value);
+          emit(currentState.copyWith(tasks: tasks));
+        }
+      }
+    } catch (e, st) {
+      emit(TaskListError(e.toString()));
+    }
+  }
+
+  Future<void> _onDeleteTask(
+    DeleteTask event,
+    Emitter<TaskListState> emit,
+  ) async {
+     final currentState = state;
+    emit(TaskListLoading());
+    try {
+      final rowsChanged = await _taskRepo.deleteTask(event.id);
+      if (currentState case TaskListData()) {
+        final tasks = currentState.tasks;
+        if (rowsChanged == 1 ) {
+          tasks.removeWhere((task) => task.id == event.id);
+          
+          emit(currentState.copyWith(tasks: tasks));
+        }
+      }
+    } catch (e, st) {
+      emit(TaskListError(e.toString()));
     }
   }
 }

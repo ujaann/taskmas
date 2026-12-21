@@ -19,9 +19,10 @@ final class FetchTasks extends TaskListEvent {
 
 final class ToggleTask extends TaskListEvent {
   final int id;
-  const ToggleTask(this.id);
+  final bool value;
+  const ToggleTask(this.id,this.value);
   @override
-  List<Object> get props => [id];
+  List<Object> get props => [id,value];
 }
 
 final class DeleteTask extends TaskListEvent {

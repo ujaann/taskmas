@@ -50,6 +50,8 @@ class TaskLocalDatasource implements TaskRepository {
       return _queryTasks(
         _db,
         limit: limit,
+        where: '${TaskTable.dueDate} < ? ',
+        whereArgs: [dueDate],
         orderBy: '${TaskTable.dueDate} DESC, ${TaskTable.id} ASC',
       );
     }
@@ -78,6 +80,8 @@ class TaskLocalDatasource implements TaskRepository {
     if (lastId == null) {
       return _queryTasks(
         _db,
+        where: '${TaskTable.dueDate} >= ? ',
+        whereArgs: [dueDate],
         orderBy: '${TaskTable.dueDate} ASC, ${TaskTable.id} ASC',
         limit: limit,
       );
@@ -110,6 +114,7 @@ class TaskLocalDatasource implements TaskRepository {
     //returns updated rows
     var map = task.toMap();
     map.remove(TaskTable.id);
+    map.remove(TaskTable.done);
     return _db.update(
       TaskTable.table,
       map,

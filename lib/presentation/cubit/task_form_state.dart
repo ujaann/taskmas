@@ -21,7 +21,7 @@ final class TaskFormLoading extends TaskFormState {}
 
 final class TaskFormSuccess extends TaskFormState {
   final String message;
-  const TaskFormSuccess(this.message);
+  const TaskFormSuccess(this.message,{super.task});
   @override
   List<Object> get props => [message];
 }

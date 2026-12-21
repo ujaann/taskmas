@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-Future<T?> showTaskBottomSheet<T>(
+Future<bool?> showTaskBottomSheet(
   BuildContext context, {
   required Widget child,
 }) {
-  return showModalBottomSheet<T>(
+  return showModalBottomSheet<bool>(
     context: context,
     enableDrag: true,
     showDragHandle: true,

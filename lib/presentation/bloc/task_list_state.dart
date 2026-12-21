@@ -26,8 +26,25 @@ final class TaskListData extends TaskListState {
     super.upcomingOrOverdue,
   });
 
+  TaskListData copyWith({
+    List<Task>? tasks,
+    bool? isLoadingMore,
+    bool? hasMore,
+    String? paginationError,
+    bool? upcomingOrOverdue,
+  }) {
+    return TaskListData(
+      tasks: tasks ?? this.tasks,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      hasMore: hasMore ?? this.hasMore,
+      paginationError: paginationError ?? this.paginationError,
+      upcomingOrOverdue: upcomingOrOverdue ?? this.upcomingOrOverdue,
+    );
+  }
+
   @override
   List<Object> get props => [tasks, isLoadingMore];
+
 }
 
 final class TaskListError extends TaskListState {

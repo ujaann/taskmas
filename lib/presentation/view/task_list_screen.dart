@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:taskmas/core/helpers/helper.dart';
 import 'package:taskmas/core/theme/app_constants.dart';
-import 'package:taskmas/domain/entity/priority.dart';
 import 'package:taskmas/domain/entity/task.dart';
 import 'package:taskmas/domain/task_repository.dart';
 import 'package:taskmas/presentation/bloc/task_list_bloc.dart';
@@ -32,8 +31,14 @@ class _TaskListView extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text("Tasks")),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          showTaskBottomSheet(context, child: const AddTaskScreen());
+        onPressed: () async {
+          final shouldRefresh = await showTaskBottomSheet(
+            context,
+            child: const AddTaskScreen(),
+          );
+          if (shouldRefresh == true && context.mounted) {
+            context.read<TaskListBloc>().add(InitTasks());
+          }
         },
         child: Icon(Icons.add),
       ),
@@ -114,28 +119,25 @@ class _TaskListView extends StatelessWidget {
 
                           return TaskItemTile(
                             task.id,
+                            status: task.status,
                             title: task.title,
                             dueDate: task.dueDate,
-                            priority: task.priority.name.toUpperCase(),
-                            onTap: (id) {
-                              showTaskBottomSheet(
+                            priority: task.priority,
+                            onDeleteTap: (id) => context
+                                .read<TaskListBloc>()
+                                .add(DeleteTask(id)),
+                            onToggle: (id, value) => context
+                                .read<TaskListBloc>()
+                                .add(ToggleTask(id, value)),
+
+                            onTap: (id) async {
+                              final shouldRefresh = await showTaskBottomSheet(
                                 context,
-                                child: BlocProvider(
-                                  create: (ctx) => TaskFormCubit(
-                                    ctx.read<TaskRepository>(),
-                                    initialState: TaskFormEdit(
-                                      Task(
-                                        id: task.id,
-                                        title: task.title,
-                                        dueDate: task.dueDate,
-                                        priority: task.priority,
-                                        status: task.status,
-                                      ),
-                                    ),
-                                  ),
-                                  child: EditTaskScreen(id: id),
-                                ),
+                                child: EditTaskScreen(id: id),
                               );
+                              if (shouldRefresh == true && context.mounted) {
+                                context.read<TaskListBloc>().add(InitTasks());
+                              }
                             },
                           );
                         },
